@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>실험노트 — 이과생을 위한 과학·수학 통합 도구</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #EEF4F1;
+    --bg-line: #D6E3DD;
+    --paper: #FBFCFA;
+    --ink: #1C2B39;
+    --ink-soft: #5B6B78;
+    --edge: #C9D6D0;
+    --math: #675CC7;
+    --math-soft: #EDEBFA;
+    --chem: #1D8F79;
+    --chem-soft: #E3F4EF;
+    --phys: #C97427;
+    --phys-soft: #FBEDDD;
+    --bio: #A6396E;
+    --bio-soft: #F8E7EF;
+    --accent: var(--math);
+    --accent-soft: var(--math-soft);
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(28,43,57,.06), 0 6px 20px rgba(28,43,57,.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background:
+      linear-gradient(var(--bg-line) 1px, transparent 1px) 0 0/100% 28px,
+      linear-gradient(90deg, var(--bg-line) 1px, transparent 1px) 0 0/28px 100%,
+      var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+
+  a { color: inherit; }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+  }
+
+  header.masthead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 22px;
+  }
+  header.masthead .title-block { display:flex; flex-direction:column; gap:4px; }
+  header.masthead h1 {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: -0.01em;
+    font-weight: 700;
+  }
+  header.masthead .subtitle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  header.masthead .badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    padding: 5px 12px;
+    background: var(--paper);
+    white-space: nowrap;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* 노트 옆면 인덱스 탭 */
+  nav.tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: sticky;
+    top: 20px;
+  }
+  nav.tabs button {
+    all: unset;
+    cursor: pointer;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    padding: 16px 10px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: .04em;
+    background: var(--paper);
+    color: var(--ink-soft);
+    border: 1px solid var(--edge);
+    border-left: none;
+    box-shadow: var(--shadow);
+    transition: transform .15s ease, background .15s ease, color .15s ease;
+  }
+  nav.tabs button .emo { display:block; font-size:16px; margin-bottom:8px; writing-mode: horizontal-tb; }
+  nav.tabs button:hover { transform: translateX(3px); }
+  nav.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  nav.tabs button[data-subject="math"][aria-selected="true"] { background: var(--math); color: #fff; transform: translateX(6px); }
+  nav.tabs button[data-subject="chem"][aria-selected="true"] { background: var(--chem); color: #fff; transform: translateX(6px); }
+  nav.tabs button[data-subject="phys"][aria-selected="true"] { background: var(--phys); color: #fff; transform: translateX(6px); }
+  nav.tabs button[data-subject="bio"][aria-selected="true"] { background: var(--bio); color: #fff; transform: translateX(6px); }
+
+  @media (max-width: 720px) {
+    .app { grid-template-columns: 1fr; }
+    nav.tabs { flex-direction: row; position: static; overflow-x: auto; padding-bottom: 4px; }
+    nav.tabs button { writing-mode: horizontal-tb; border-radius: var(--radius); border-left: 1px solid var(--edge); white-space: nowrap; }
+    nav.tabs button .emo { margin-bottom: 0; margin-right: 6px; display:inline; }
+    nav.tabs button:hover, nav.tabs button[aria-selected="true"] { transform: translateY(-2px); }
+  }
+
+  /* 스프링 노트 구멍 장식 */
+  .sheet {
+    position: relative;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 26px 26px 26px 46px;
+  }
+  .sheet::before {
+    content: "";
+    position: absolute;
+    left: 18px; top: 22px; bottom: 22px; width: 8px;
+    background-image: radial-gradient(circle, var(--bg) 3px, transparent 3.2px);
+    background-size: 8px 22px;
+    background-repeat: repeat-y;
+    border-left: 1px dashed var(--edge);
+    border-right: 1px dashed var(--edge);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadein .25s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(3px);} to { opacity:1; transform:none; } }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--accent);
+    margin: 0 0 6px;
+    font-weight: 600;
+  }
+  h2.panel-title { margin: 0 0 18px; font-size: 21px; font-weight: 700; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display:block; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 6px; font-weight: 500; }
+  .field input[type="text"], .field input[type="number"], .field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+
+  .btn {
+    all: unset;
+    cursor: pointer;
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 11px 20px;
+    border-radius: 8px;
+    transition: filter .15s ease, transform .1s ease;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(.98); }
+  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .error {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #B23B3B;
+    background: #FBEAEA;
+    border: 1px solid #EFC7C7;
+    padding: 10px 12px;
+    border-radius: 8px;
+    display: none;
+  }
+  .error.show { display: block; }
+
+  .result-area { margin-top: 22px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; }
+  @media (max-width: 720px) { .result-area { grid-template-columns: 1fr; } }
+
+  .result-box {
+    background: var(--bg);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 16px;
+    min-height: 160px;
+  }
+  .result-box .empty { color: var(--ink-soft); font-size: 13px; font-family: 'IBM Plex Mono', monospace; }
+  .result-box pre {
+    margin: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .result-box .headline {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: 16px;
+    margin: 0 0 10px;
+    color: var(--accent);
+  }
+
+  .diagram-box {
+    background: var(--bg);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+  }
+  .diagram-box svg { width: 100%; height: auto; max-width: 360px; }
+
+  /* 물리 : 저항 추가 빌더 */
+  .phys-add-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+  .phys-add-row input {
+    flex: 1 1 130px;
+    padding: 10px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .phys-add-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .phys-add-row .btn { padding: 10px 14px; font-size: 12.5px; white-space: nowrap; }
+  .btn-series { background: var(--phys); }
+  .btn-parallel { background: var(--ink); }
+  .hint { margin: 6px 0 0; font-size: 11.5px; color: var(--ink-soft); line-height: 1.5; }
+
+  .phys-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    min-height: 34px;
+    align-items: center;
+  }
+  .phys-chip-row .empty { color: var(--ink-soft); font-size: 12.5px; font-family: 'IBM Plex Mono', monospace; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .chip .op-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    color: #fff;
+  }
+  .chip .op-tag.series { background: var(--phys); }
+  .chip .op-tag.parallel { background: var(--ink); }
+  .chip .op-tag.base { background: var(--ink-soft); }
+
+  .phys-chip-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-ghost {
+    all: unset;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--ink-soft);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 7px 12px;
+    background: #fff;
+  }
+  .btn-ghost:hover { background: var(--bg); }
+  .btn-ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* 생명과학 : 막전위 표 빌더 */
+  .bio-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    background: var(--bio-soft);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .bio-legend .lead { flex-basis: 100%; font-weight: 600; margin-bottom: 2px; }
+  .bio-legend .dot-item { display: flex; align-items: center; gap: 6px; }
+  .bio-legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+  .bio-table-scroll { overflow-x: auto; margin-top: 8px; }
+  table.bio-table { border-collapse: collapse; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; }
+  table.bio-table th, table.bio-table td { border: 1px solid var(--edge); padding: 4px; text-align: center; background: #fff; }
+  table.bio-table th { background: var(--bg); color: var(--ink-soft); font-weight: 600; font-size: 11.5px; }
+  table.bio-table input {
+    width: 58px;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    color: var(--ink);
+    padding: 4px 2px;
+  }
+  table.bio-table input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+  table.bio-table td.row-label-cell, table.bio-table th.corner-cell { background: var(--bg); }
+  table.bio-table td.row-label-cell input { width: 68px; font-weight: 600; }
+
+  .bio-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+  .bio-result-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 4px; }
+  .bio-result-table th, .bio-result-table td { border: 1px solid var(--edge); padding: 5px 6px; text-align: center; }
+  .bio-result-table th { background: var(--bg); font-size: 11px; color: var(--ink-soft); }
+  .bio-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .bio-row-note {
+    font-size: 11.5px;
+    color: var(--bio);
+    font-weight: 600;
+    margin: 6px 0 0;
+  }
+  .bio-graph-block { margin-top: 18px; }
+  .bio-graph-block .g-label { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; color: var(--ink); margin: 0 0 4px; }
+  .bio-graph-block svg { width: 100%; max-width: 460px; height: auto; display: block; }
+
+  footer {
+    margin-top: 30px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="title-block">
+      <h1>실험노트</h1>
+      <div class="subtitle">이과생을 위한 융합형 과학·수학 통합 학습 도구 — 웹 버전</div>
+    </div>
+    <div class="badge">브라우저에서 바로 실행 · 설치 불필요</div>
+  </header>
+
+  <div class="app">
+    <nav class="tabs" role="tablist" aria-label="과목 선택">
+      <button data-subject="math" role="tab" aria-selected="true"><span class="emo">📐</span>수학</button>
+      <button data-subject="chem" role="tab" aria-selected="false"><span class="emo">🧪</span>화학</button>
+      <button data-subject="phys" role="tab" aria-selected="false"><span class="emo">⚡</span>물리</button>
+      <button data-subject="bio" role="tab" aria-selected="false"><span class="emo">🧬</span>생명과학</button>
+    </nav>
+
+    <div class="sheet">
+      <!-- 수학 -->
+      <section class="panel active" data-panel="math">
+        <p class="eyebrow">Math · 삼각함수</p>
+        <h2 class="panel-title">각의 사분면 위치 판별기</h2>
+
+        <div class="field">
+          <label for="math-angle">각도 입력 (도, °)</label>
+          <input id="math-angle" type="text" inputmode="numeric" placeholder="예: 400 또는 -45">
+        </div>
+        <button class="btn" id="math-run">판별하기</button>
+        <div class="error" id="math-error"></div>
+
+        <div class="result-area">
+          <div class="result-box" id="math-result"><span class="empty">각도를 입력하고 판별하기를 눌러보세요.</span></div>
+          <div class="diagram-box" id="math-diagram"></div>
+        </div>
+      </section>
+
+      <!-- 화학 -->
+      <section class="panel" data-panel="chem">
+        <p class="eyebrow">Chemistry · 화학평형</p>
+        <h2 class="panel-title">반응지수(Q) &amp; 평형이동 판별기</h2>
+
+        <div class="field">
+          <label for="chem-expr">반응식 (예: N2 + 3H2 = 2NH3, 2H2O -&gt; 2H2 + O2)</label>
+          <input id="chem-expr" type="text" placeholder="N2 + 3H2 = 2NH3">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="chem-react">반응물 농도 (공백 구분)</label>
+            <input id="chem-react" type="text" placeholder="예: 2 3 (N2=2, H2=3)">
+          </div>
+          <div class="field">
+            <label for="chem-prod">생성물 농도 (공백 구분)</label>
+            <input id="chem-prod" type="text" placeholder="예: 6 (NH3=6)">
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="chem-k">평형상수 K (선택)</label>
+            <input id="chem-k" type="text" placeholder="모르면 비워두세요">
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end;">
+            <button class="btn" id="chem-run">Q 계산 &amp; 평형 판별</button>
+          </div>
+        </div>
+        <div class="error" id="chem-error"></div>
+
+        <div class="result-area">
+          <div class="result-box" id="chem-result"><span class="empty">반응식과 농도를 입력하고 계산해보세요.</span></div>
+          <div class="diagram-box" id="chem-diagram"></div>
+        </div>
+      </section>
+
+      <!-- 물리 -->
+      <section class="panel" data-panel="phys">
+        <p class="eyebrow">Physics · 전기회로</p>
+        <h2 class="panel-title">합성저항 &amp; 전류 계산기 (직렬·병렬 혼합 회로)</h2>
+
+        <div class="field">
+          <label for="phys-v">전체 전압 (V)</label>
+          <input id="phys-v" type="text" inputmode="decimal" placeholder="예: 12">
+        </div>
+
+        <div class="field">
+          <label for="phys-new-r">저항 추가하기 (Ω)</label>
+          <div class="phys-add-row">
+            <input id="phys-new-r" type="text" inputmode="decimal" placeholder="저항값 입력 후 버튼 선택">
+            <button class="btn btn-series" id="phys-add-series" type="button">+ 직렬로 추가</button>
+            <button class="btn btn-parallel" id="phys-add-parallel" type="button">+ 병렬로 추가</button>
+          </div>
+          <p class="hint">첫 저항은 값만 입력하고 아무 버튼이나 누르면 됩니다. 두 번째 저항부터는 <b>지금까지 만든 회로 전체</b>에 직렬 또는 병렬로 이어붙입니다. (예: R1을 넣고, R2를 병렬로 추가하면 R1‖R2가 되고, 이어서 R3를 직렬로 추가하면 (R1‖R2)+R3가 됩니다.)</p>
+        </div>
+
+        <div class="field">
+          <label>현재까지 만든 회로</label>
+          <div class="phys-chip-row" id="phys-chip-row"><span class="empty">아직 추가된 저항이 없습니다.</span></div>
+          <div class="phys-chip-actions">
+            <button class="btn-ghost" id="phys-undo" type="button">마지막 저항 삭제</button>
+            <button class="btn-ghost" id="phys-reset" type="button">전체 초기화</button>
+          </div>
+        </div>
+
+        <button class="btn" id="phys-run">회로 해석하기</button>
+        <div class="error" id="phys-error"></div>
+
+        <div class="result-area">
+          <div class="result-box" id="phys-result"><span class="empty">저항을 추가하고 전압을 입력한 뒤 회로를 해석해보세요.</span></div>
+          <div class="diagram-box" id="phys-diagram"></div>
+        </div>
+      </section>
+
+      <!-- 생명과학 -->
+      <section class="panel" data-panel="bio">
+        <p class="eyebrow">Biology · 신경 자극 전달</p>
+        <h2 class="panel-title">막전위 변화 판별기 — 분극·탈분극·재분극·과분극</h2>
+
+        <div class="bio-legend">
+          <span class="lead">💡 다들 여기서 헷갈려요: 막전위는 "값 자체"가 아니라 "변화 방향"이 핵심입니다.</span>
+          <span>같은 -30mV라도 <b>이전 시점보다 올라가는 중</b>이면 탈분극, <b>내려가는 중</b>이면 재분극이에요.</span>
+          <span class="dot-item"><span class="dot" style="background:#5B6B78"></span>분극(안정)</span>
+          <span class="dot-item"><span class="dot" style="background:#C23B3B"></span>탈분극</span>
+          <span class="dot-item"><span class="dot" style="background:#2A6FB0"></span>재분극</span>
+          <span class="dot-item"><span class="dot" style="background:#7B4FA0"></span>과분극</span>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="bio-rp">안정 시 막전위 (mV)</label>
+            <input id="bio-rp" type="text" inputmode="decimal" placeholder="기본값 -70" value="-70">
+          </div>
+          <div class="field">
+            <label for="bio-threshold">역치 (mV, 선택 입력)</label>
+            <input id="bio-threshold" type="text" inputmode="decimal" placeholder="예: -55 (모르면 비워두세요)">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>지점별 · 시간별 막전위 표 (mV)</label>
+          <p class="hint">표의 맨 윗줄은 자극 후 경과 시간(ms), 왼쪽 칸은 측정 지점 이름입니다. 칸을 직접 눌러 막전위 값을 입력하세요.</p>
+          <div class="bio-table-scroll" id="bio-table-wrap"></div>
+          <div class="bio-actions">
+            <button class="btn-ghost" id="bio-add-time" type="button">+ 시간 열 추가</button>
+            <button class="btn-ghost" id="bio-remove-time" type="button">마지막 시간 삭제</button>
+            <button class="btn-ghost" id="bio-add-point" type="button">+ 지점 행 추가</button>
+            <button class="btn-ghost" id="bio-remove-point" type="button">마지막 지점 삭제</button>
+          </div>
+        </div>
+
+        <button class="btn" id="bio-run" style="background:var(--bio);">막전위 판별하기</button>
+        <div class="error" id="bio-error"></div>
+
+        <div class="result-box" id="bio-result" style="margin-top:16px;"><span class="empty">표에 막전위 값을 입력하고 판별하기를 눌러보세요.</span></div>
+        <div id="bio-graphs"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>실험노트 · 정적 웹페이지 · GitHub Pages로 배포 가능</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 탭 전환 ---------- */
+  const tabButtons = document.querySelectorAll('nav.tabs button');
+  const panels = document.querySelectorAll('.panel');
+  const accentMap = { math: 'var(--math)', chem: 'var(--chem)', phys: 'var(--phys)', bio: 'var(--bio)' };
+
+  function switchTab(subject){
+    tabButtons.forEach(b => b.setAttribute('aria-selected', String(b.dataset.subject === subject)));
+    panels.forEach(p => p.classList.toggle('active', p.dataset.panel === subject));
+    document.documentElement.style.setProperty('--accent', accentMap[subject]);
+    document.documentElement.style.setProperty('--accent-soft',
+      subject === 'math' ? 'var(--math-soft)' : subject === 'chem' ? 'var(--chem-soft)' : subject === 'phys' ? 'var(--phys-soft)' : 'var(--bio-soft)');
+  }
+  tabButtons.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.subject)));
+
+  function showError(id, msg){
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.add('show');
+  }
+  function clearError(id){
+    const el = document.getElementById(id);
+    el.textContent = '';
+    el.classList.remove('show');
+  }
+  function setResult(id, headline, lines){
+    document.getElementById(id).innerHTML =
+      `<p class="headline">${headline}</p><pre>${lines.join('\n')}</pre>`;
+  }
+
+  /* ================= 1. 수학 : 사분면 판별 ================= */
+  const mathInput = document.getElementById('math-angle');
+
+  function drawUnitCircle(canonicalDeg, quadrant){
+    const cx = 150, cy = 150, R = 110;
+    function pt(deg){
+      const rad = deg * Math.PI / 180;
+      return [cx + R * Math.cos(rad), cy - R * Math.sin(rad)];
+    }
+    function wedge(a, b, active, color){
+      const [x1,y1] = pt(a), [x2,y2] = pt(b);
+      return `<path d="M${cx},${cy} L${x1.toFixed(2)},${y1.toFixed(2)} A${R},${R} 0 0 0 ${x2.toFixed(2)},${y2.toFixed(2)} Z"
+        fill="${active ? color : 'transparent'}" fill-opacity="${active ? 0.28 : 0}" stroke="none"/>`;
+    }
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--math').trim() || '#675CC7';
+    const wedges = [
+      wedge(0,90, quadrant===1, color),
+      wedge(90,180, quadrant===2, color),
+      wedge(180,270, quadrant===3, color),
+      wedge(270,360, quadrant===4, color)
+    ].join('');
+
+    const [ex, ey] = pt(canonicalDeg);
+    const ticks = [0,90,180,270].map(d => {
+      const [tx,ty] = pt(d);
+      const label = {0:'0°',90:'90°',180:'180°',270:'270°'}[d];
+      const [lx,ly] = pt(d);
+      const ox = d===0 ? 14 : d===180 ? -14 : 0;
+      const oy = d===90 ? -10 : d===270 ? 16 : 4;
+      return `<circle cx="${tx.toFixed(2)}" cy="${ty.toFixed(2)}" r="2.5" fill="#5B6B78"/>
+              <text x="${(lx+ox).toFixed(2)}" y="${(ly+oy).toFixed(2)}" font-size="11" fill="#5B6B78" font-family="IBM Plex Mono, monospace" text-anchor="middle">${label}</text>`;
+    }).join('');
+
+    return `
+    <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#C9D6D0" stroke-width="1.5"/>
+      ${wedges}
+      <line x1="${cx-R-14}" y1="${cy}" x2="${cx+R+14}" y2="${cy}" stroke="#C9D6D0" stroke-width="1"/>
+      <line x1="${cx}" y1="${cy-R-14}" x2="${cx}" y2="${cy+R+14}" stroke="#C9D6D0" stroke-width="1"/>
+      ${ticks}
+      <line x1="${cx}" y1="${cy}" x2="${ex.toFixed(2)}" y2="${ey.toFixed(2)}" stroke="${color}" stroke-width="2.5" marker-end="url(#arrow)"/>
+      <circle cx="${ex.toFixed(2)}" cy="${ey.toFixed(2)}" r="4" fill="${color}"/>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="${color}"/>
+        </marker>
+      </defs>
+    </svg>`;
+  }
+
+  function runMath(){
+    clearError('math-error');
+    const raw = mathInput.value.trim();
+    if (raw === '' || !/^-?\d+$/.test(raw)) {
+      showError('math-error', '유효한 정수 각도를 입력하세요.');
+      return;
+    }
+    const angle = parseInt(raw, 10);
+    const a = ((angle % 360) + 360) % 360;
+
+    let res, quadrant = 0;
+    if (a > 0 && a < 90) { res = '✨ 제 1사분면 위치'; quadrant = 1; }
+    else if (a > 90 && a < 180) { res = '✨ 제 2사분면 위치'; quadrant = 2; }
+    else if (a > 180 && a < 270) { res = '✨ 제 3사분면 위치'; quadrant = 3; }
+    else if (a > 270 && a < 360) { res = '✨ 제 4사분면 위치'; quadrant = 4; }
+    else { res = '📍 사분면 경계(축 위)에 존재합니다.'; quadrant = 0; }
+
+    setResult('math-result', res, [
+      `입력한 각도 : ${angle}°`,
+      `일반각 변환 : ${a}°`
+    ]);
+    document.getElementById('math-diagram').innerHTML = drawUnitCircle(a, quadrant);
+  }
+  document.getElementById('math-run').addEventListener('click', runMath);
+  mathInput.addEventListener('keydown', e => { if (e.key === 'Enter') runMath(); });
+
+  /* ================= 2. 화학 : 반응지수 Q & 평형 ================= */
+  function parseReaction(expr){
+    let left, right;
+    if (expr.includes(' -> ')) { [left, right] = expr.split(' -> '); }
+    else if (expr.includes('->')) { [left, right] = expr.split('->'); }
+    else if (expr.includes('=')) { [left, right] = expr.split('='); }
+    else return null;
+
+    function extract(str){
+      const pat = /(\d*)\s*([A-Za-z][A-Za-z0-9]*)/g;
+      const out = [];
+      let m;
+      while ((m = pat.exec(str)) !== null){
+        if (m[2] !== '') out.push({ num: m[1], name: m[2] });
+      }
+      return out;
+    }
+    return { reactants: extract(left), products: extract(right) };
+  }
+
+  function drawBalance(Q, K){
+    const cx = 170, cy = 96, beamHalf = 118, hasK = (K !== null);
+    let angle = 0;
+    if (hasK && Q > 0 && K > 0) {
+      angle = Math.max(-14, Math.min(14, Math.log(K / Q) * 6));
+    }
+    const chem = getComputedStyle(document.documentElement).getPropertyValue('--chem').trim() || '#1D8F79';
+
+    function pan(x, y, label, value){
+      return `
+        <line x1="${x}" y1="${y}" x2="${x}" y2="${y+34}" stroke="#5B6B78" stroke-width="1.5"/>
+        <path d="M${x-24},${y+34} L${x+24},${y+34} L${x+18},${y+52} L${x-18},${y+52} Z" fill="#FBFCFA" stroke="#5B6B78" stroke-width="1.5"/>
+        <text x="${x}" y="${y+70}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="${chem}">${label}</text>
+        <text x="${x}" y="${y+84}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5B6B78">${value}</text>
+      `;
+    }
+
+    const leftX = cx - beamHalf, rightX = cx + beamHalf;
+    let verdict = '';
+    if (hasK) {
+      if (Q < K) verdict = '정반응 우세 (→)';
+      else if (Q > K) verdict = '역반응 우세 (←)';
+      else verdict = '평형 상태';
+    }
+
+    return `
+    <svg viewBox="0 0 340 210" xmlns="http://www.w3.org/2000/svg">
+      <path d="M${cx-14},${cy+34} L${cx+14},${cy+34} L${cx},${cy+58} Z" fill="#E7EEEA" stroke="#5B6B78" stroke-width="1.5"/>
+      <rect x="${cx-3}" y="${cy}" width="6" height="34" fill="#5B6B78"/>
+      <g transform="rotate(${angle.toFixed(2)} ${cx} ${cy})">
+        <line x1="${leftX}" y1="${cy}" x2="${rightX}" y2="${cy}" stroke="#5B6B78" stroke-width="3"/>
+        <circle cx="${cx}" cy="${cy}" r="4" fill="#5B6B78"/>
+        ${pan(leftX, cy, 'Q', Q.toFixed(3))}
+        ${hasK ? pan(rightX, cy, 'K', K.toFixed(3)) : ''}
+      </g>
+      ${hasK ? `<text x="170" y="196" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="${chem}">${verdict}</text>` : ''}
+    </svg>`;
+  }
+
+  function runChemistry(){
+    clearError('chem-error');
+    const expr = document.getElementById('chem-expr').value.trim();
+    const parsed = parseReaction(expr);
+    if (!parsed) { showError('chem-error', '올바른 반응식이 아닙니다. ( -> 또는 = 필요 )'); return; }
+    const { reactants, products } = parsed;
+
+    const rRaw = document.getElementById('chem-react').value.trim();
+    const pRaw = document.getElementById('chem-prod').value.trim();
+    const rParts = rRaw === '' ? [] : rRaw.split(/\s+/);
+    const pParts = pRaw === '' ? [] : pRaw.split(/\s+/);
+
+    const rMols = rParts.map(Number);
+    const pMols = pParts.map(Number);
+    if (rParts.some(x => Number.isNaN(Number(x))) || pParts.some(x => Number.isNaN(Number(x)))) {
+      showError('chem-error', '농도 값은 숫자로, 공백으로 구분해 입력하세요.');
+      return;
+    }
+    if (rMols.length !== reactants.length || pMols.length !== products.length) {
+      showError('chem-error',
+        `반응식의 물질 개수와 입력한 농도 개수가 일치하지 않습니다. ` +
+        `(인식된 반응물: ${reactants.map(r=>r.name).join(', ') || '없음'} / ` +
+        `생성물: ${products.map(p=>p.name).join(', ') || '없음'})`);
+      return;
+    }
+
+    let down = 1, logLines = [];
+    reactants.forEach((r, i) => {
+      const n = r.num === '' ? 1 : parseInt(r.num, 10);
+      down *= Math.pow(rMols[i], n);
+      logLines.push(`반응물 [${r.name}] : ${rMols[i]}^${n} 반영`);
+    });
+    let up = 1;
+    products.forEach((p, i) => {
+      const n = p.num === '' ? 1 : parseInt(p.num, 10);
+      up *= Math.pow(pMols[i], n);
+      logLines.push(`생성물 [${p.name}] : ${pMols[i]}^${n} 반영`);
+    });
+    if (down === 0) { showError('chem-error', '반응물의 농도 곱이 0이 될 수 없습니다.'); return; }
+
+    const q = up / down;
+    logLines.push('');
+    logLines.push(`최종 분자(생성물) : ${up}`);
+    logLines.push(`최종 분모(반응물) : ${down}`);
+
+    const kStr = document.getElementById('chem-k').value.trim();
+    let k = null;
+    if (kStr !== '') {
+      const kNum = Number(kStr);
+      if (Number.isNaN(kNum)) {
+        logLines.push('');
+        logLines.push('⚠️ 입력된 K값이 유효한 숫자가 아니라 평형 판정을 생략합니다.');
+      } else {
+        k = kNum;
+        logLines.push('');
+        if (q < k) logLines.push('[평형 이동 판정] Q < K → 정반응이 우세하게 진행됩니다. (→)');
+        else if (q > k) logLines.push('[평형 이동 판정] Q > K → 역반응이 우세하게 진행됩니다. (←)');
+        else logLines.push('[평형 이동 판정] Q = K → 현재 동적 평형 상태입니다.');
+      }
+    }
+
+    setResult('chem-result', `반응지수 Q = ${q.toFixed(4)}`, logLines);
+    document.getElementById('chem-diagram').innerHTML = drawBalance(q, k);
+  }
+  document.getElementById('chem-run').addEventListener('click', runChemistry);
+
+  /* ================= 3. 물리 : 직렬·병렬 혼합 회로 빌더 ================= */
+  // 저항을 하나씩 추가하면서 "지금까지 만든 회로 전체"에 직렬 또는 병렬로
+  // 이어붙이는 방식. steps[0]은 기준 저항(연결방식 없음), steps[k>=1]은
+  // { value, op: 'series' | 'parallel' } 형태로 직전까지의 합성 회로와 결합된다.
+  let physSteps = [];
+
+  function renderChips(){
+    const row = document.getElementById('phys-chip-row');
+    if (physSteps.length === 0) {
+      row.innerHTML = '<span class="empty">아직 추가된 저항이 없습니다.</span>';
+      return;
+    }
+    row.innerHTML = physSteps.map((s, i) => {
+      const tagClass = i === 0 ? 'base' : s.op;
+      const tagText = i === 0 ? '기준' : (s.op === 'series' ? '직렬' : '병렬');
+      return `<span class="chip"><span class="op-tag ${tagClass}">${tagText}</span>R${i+1} = ${s.value}Ω</span>`;
+    }).join('');
+  }
+
+  function addPhysStep(op){
+    clearError('phys-error');
+    const raw = document.getElementById('phys-new-r').value.trim();
+    const val = Number(raw);
+    if (raw === '' || Number.isNaN(val)) {
+      showError('phys-error', '저항값을 올바른 숫자로 입력하세요.');
+      return;
+    }
+    if (val <= 0) {
+      showError('phys-error', '저항값은 0보다 커야 합니다.');
+      return;
+    }
+    if (physSteps.length === 0) {
+      physSteps.push({ value: val, op: null }); // 첫 저항은 기준값이라 연결방식이 없다.
+    } else {
+      physSteps.push({ value: val, op });
+    }
+    document.getElementById('phys-new-r').value = '';
+    document.getElementById('phys-new-r').focus();
+    renderChips();
+  }
+
+  document.getElementById('phys-add-series').addEventListener('click', () => addPhysStep('series'));
+  document.getElementById('phys-add-parallel').addEventListener('click', () => addPhysStep('parallel'));
+  document.getElementById('phys-undo').addEventListener('click', () => {
+    physSteps.pop();
+    renderChips();
+  });
+  document.getElementById('phys-reset').addEventListener('click', () => {
+    physSteps = [];
+    renderChips();
+    clearError('phys-error');
+    document.getElementById('phys-result').innerHTML = '<span class="empty">저항을 추가하고 전압을 입력한 뒤 회로를 해석해보세요.</span>';
+    document.getElementById('phys-diagram').innerHTML = '';
+  });
+  document.getElementById('phys-new-r').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addPhysStep('series');
+  });
+
+  // steps를 받아 각 단계의 합성저항(reqBefore), 전체 합성저항(total),
+  // 그리고 각 저항 개별에 걸리는 전류·전압(perResistor)을 역산해서 돌려준다.
+  function analyzeCircuit(steps, V){
+    const n = steps.length;
+    const reqBefore = [steps[0].value];
+    for (let k = 1; k < n; k++){
+      const prev = reqBefore[k-1];
+      const v = steps[k].value;
+      reqBefore.push(steps[k].op === 'series' ? (prev + v) : 1 / ((1/prev) + (1/v)));
+    }
+    const total = reqBefore[n-1];
+    const perResistor = new Array(n);
+
+    if (n === 1){
+      const I = total !== 0 ? V / total : 0;
+      perResistor[0] = { value: steps[0].value, current: I, voltage: V };
+    } else {
+      let Inode = total !== 0 ? V / total : 0;
+      let Vnode = V;
+      for (let k = n-1; k >= 1; k--){
+        const leftReq = reqBefore[k-1];
+        const rightVal = steps[k].value;
+        let Ileft, Iright, Vleft, Vright;
+        if (steps[k].op === 'series'){
+          // 직렬 결합: 왼쪽(지금까지 회로)과 오른쪽(새 저항)에 같은 전류가 흐른다.
+          Ileft = Inode; Iright = Inode;
+          Vright = Iright * rightVal;
+          Vleft = Ileft * leftReq;
+        } else {
+          // 병렬 결합: 왼쪽과 오른쪽에 같은 전압이 걸린다.
+          Vleft = Vnode; Vright = Vnode;
+          Iright = rightVal !== 0 ? Vright / rightVal : 0;
+          Ileft = leftReq !== 0 ? Vleft / leftReq : 0;
+        }
+        perResistor[k] = { value: rightVal, current: Iright, voltage: Vright };
+        Inode = Ileft; Vnode = Vleft;
+        if (k === 1) {
+          perResistor[0] = { value: steps[0].value, current: Ileft, voltage: Vleft };
+        }
+      }
+    }
+    return { reqBefore, total, perResistor };
+  }
+
+  function describeChain(steps){
+    let expr = `R1(${steps[0].value}Ω)`;
+    for (let i = 1; i < steps.length; i++){
+      const opSym = steps[i].op === 'series' ? '직렬' : '병렬';
+      expr = `[ ${expr} ${opSym} R${i+1}(${steps[i].value}Ω) ]`;
+    }
+    return expr;
+  }
+
+  function leafSvg(label, phys){
+    return {
+      w: 70, h: 30, midY: 15,
+      svg: `<line x1="0" y1="15" x2="8" y2="15" stroke="#1C2B39" stroke-width="2"/>` +
+           `<rect x="8" y="2" width="54" height="26" fill="#FBFCFA" stroke="${phys}" stroke-width="2"/>` +
+           `<text x="35" y="19" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#1C2B39">${label}</text>` +
+           `<line x1="62" y1="15" x2="70" y2="15" stroke="#1C2B39" stroke-width="2"/>`
+    };
+  }
+
+  // 재귀적으로 k번째 단계까지의 회로를 하나의 2단자(좌/우 포트) 블록으로 그려낸다.
+  function buildUnit(steps, k, phys){
+    if (k === 0) return leafSvg(`R1=${steps[0].value}Ω`, phys);
+    const prev = buildUnit(steps, k-1, phys);
+    const leaf = leafSvg(`R${k+1}=${steps[k].value}Ω`, phys);
+
+    if (steps[k].op === 'series') {
+      const commonMid = Math.max(prev.midY, leaf.midY);
+      const prevOff = commonMid - prev.midY;
+      const leafOff = commonMid - leaf.midY;
+      const w = prev.w + leaf.w;
+      const h = Math.max(prev.h + prevOff, leaf.h + leafOff);
+      const svg = `<g transform="translate(0,${prevOff})">${prev.svg}</g>` +
+                  `<g transform="translate(${prev.w},${leafOff})">${leaf.svg}</g>`;
+      return { w, h, midY: commonMid, svg };
+    } else {
+      const gapV = 14, leftX = 10, rightPad = 10;
+      const w = Math.max(prev.w, leaf.w) + leftX + rightPad;
+      const rightX = w - rightPad;
+      const prevY = 0, leafY = prev.h + gapV;
+      const prevMidAbs = prevY + prev.midY;
+      const leafMidAbs = leafY + leaf.midY;
+      const h = leafY + leaf.h;
+      const svg = `
+        <g transform="translate(${leftX},${prevY})">${prev.svg}</g>
+        <line x1="${leftX+prev.w}" y1="${prevMidAbs}" x2="${rightX}" y2="${prevMidAbs}" stroke="#1C2B39" stroke-width="2"/>
+        <g transform="translate(${leftX},${leafY})">${leaf.svg}</g>
+        <line x1="${leftX+leaf.w}" y1="${leafMidAbs}" x2="${rightX}" y2="${leafMidAbs}" stroke="#1C2B39" stroke-width="2"/>
+        <line x1="0" y1="${prevMidAbs}" x2="${leftX}" y2="${prevMidAbs}" stroke="#1C2B39" stroke-width="2"/>
+        <line x1="0" y1="${prevMidAbs}" x2="0" y2="${leafMidAbs}" stroke="#1C2B39" stroke-width="2"/>
+        <line x1="0" y1="${leafMidAbs}" x2="${leftX}" y2="${leafMidAbs}" stroke="#1C2B39" stroke-width="2"/>
+        <line x1="${rightX}" y1="${prevMidAbs}" x2="${rightX}" y2="${leafMidAbs}" stroke="#1C2B39" stroke-width="2"/>
+      `;
+      return { w, h, midY: (prevMidAbs + leafMidAbs) / 2, svg };
+    }
+  }
+
+  function drawMixedCircuit(steps, total, I, V){
+    const phys = getComputedStyle(document.documentElement).getPropertyValue('--phys').trim() || '#C97427';
+    const unit = buildUnit(steps, steps.length - 1, phys);
+    const leadL = 50, leadR = 40, padTop = 20, padBot = 34;
+    const width = leadL + unit.w + leadR;
+    const height = padTop + unit.h + padBot;
+    const midY = padTop + unit.midY;
+    const battX = 24;
+    const rightEdge = width - 10;
+
+    const battery = `
+      <line x1="${battX}" y1="10" x2="${battX}" y2="${midY-14}" stroke="#1C2B39" stroke-width="2"/>
+      <line x1="${battX-16}" y1="${midY-14}" x2="${battX+16}" y2="${midY-14}" stroke="#1C2B39" stroke-width="3"/>
+      <line x1="${battX-9}" y1="${midY+2}" x2="${battX+9}" y2="${midY+2}" stroke="#1C2B39" stroke-width="1.5"/>
+      <line x1="${battX}" y1="${midY+2}" x2="${battX}" y2="${height-10}" stroke="#1C2B39" stroke-width="2"/>
+      <text x="${battX-30}" y="${midY+5}" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5B6B78">${V}V</text>
+    `;
+    const topWire = `
+      <line x1="${battX}" y1="10" x2="${leadL}" y2="10" stroke="#1C2B39" stroke-width="2"/>
+      <line x1="${leadL}" y1="10" x2="${leadL}" y2="${midY}" stroke="#1C2B39" stroke-width="2"/>
+    `;
+    const bottomWire = `
+      <line x1="${battX}" y1="${height-10}" x2="${rightEdge}" y2="${height-10}" stroke="#1C2B39" stroke-width="2"/>
+      <line x1="${rightEdge}" y1="${height-10}" x2="${rightEdge}" y2="${midY}" stroke="#1C2B39" stroke-width="2"/>
+      <line x1="${leadL+unit.w}" y1="${midY}" x2="${rightEdge}" y2="${midY}" stroke="#1C2B39" stroke-width="2"/>
+    `;
+    const label = `<text x="${leadL}" y="${height-4}" font-family="IBM Plex Mono, monospace" font-size="11" fill="${phys}" font-weight="600">R_eq=${total.toFixed(2)}Ω · I=${I.toFixed(3)}A</text>`;
+
+    return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+      ${battery}${topWire}
+      <g transform="translate(${leadL},${padTop})">${unit.svg}</g>
+      ${bottomWire}
+      ${label}
+    </svg>`;
+  }
+
+  function runPhysics(){
+    clearError('phys-error');
+    if (physSteps.length === 0) {
+      showError('phys-error', '저항을 1개 이상 추가하세요.');
+      return;
+    }
+    const vRaw = document.getElementById('phys-v').value.trim();
+    const V = Number(vRaw);
+    if (vRaw === '' || Number.isNaN(V)) {
+      showError('phys-error', '전압 칸에 올바른 숫자를 입력하세요.');
+      return;
+    }
+
+    const { total, perResistor } = analyzeCircuit(physSteps, V);
+    const I = total !== 0 ? V / total : 0;
+
+    const lines = [];
+    lines.push(`구성한 회로 : ${describeChain(physSteps)}`);
+    lines.push(`인가된 총 전압 (V) : ${V} V`);
+    lines.push('----------------------------------');
+    physSteps.forEach((s, i) => {
+      const r = perResistor[i];
+      const tag = i === 0 ? '기준' : (s.op === 'series' ? '직렬 추가' : '병렬 추가');
+      lines.push(`R${i+1} = ${s.value}Ω [${tag}] → I=${r.current.toFixed(4)}A, V=${r.voltage.toFixed(4)}V`);
+    });
+    lines.push('----------------------------------');
+    lines.push(`합성 저항 (R_eq) = ${total.toFixed(4)} Ω`);
+    lines.push(`회로 총 전류 (I)  = ${I.toFixed(4)} A`);
+
+    setResult('phys-result', '혼합 회로 해석 결과', lines);
+    document.getElementById('phys-diagram').innerHTML = drawMixedCircuit(physSteps, total, I, V);
+  }
+  document.getElementById('phys-run').addEventListener('click', runPhysics);
+
+  /* ================= 4. 생명과학 : 막전위 판별 (분극/탈분극/재분극/과분극) ================= */
+  // 표 상태: 시간 라벨, 지점 라벨, 각 칸의 막전위 값(문자열 그대로 보관해 편집을 방해하지 않는다)
+  let bioTimeLabels = ['0', '1', '2', '3', '4'];
+  let bioPointLabels = ['지점 I'];
+  let bioValues = [['-70', '-70', '-30', '20', '-70']]; // 예시값 하나 채워서 첫 사용 이해를 돕는다.
+
+  function syncBioFromDOM(){
+    const wrap = document.getElementById('bio-table-wrap');
+    if (!wrap.querySelector('table')) return; // 아직 렌더 전
+    bioTimeLabels = bioTimeLabels.map((_, c) => {
+      const el = document.getElementById(`bio-time-${c}`);
+      return el ? el.value : bioTimeLabels[c];
+    });
+    bioPointLabels = bioPointLabels.map((_, r) => {
+      const el = document.getElementById(`bio-point-${r}`);
+      return el ? el.value : bioPointLabels[r];
+    });
+    bioValues = bioValues.map((row, r) => row.map((_, c) => {
+      const el = document.getElementById(`bio-val-${r}-${c}`);
+      return el ? el.value : row[c];
+    }));
+  }
+
+  function renderBioTable(){
+    const colCount = bioTimeLabels.length;
+    let html = '<table class="bio-table"><thead><tr><th class="corner-cell">지점 \\ 시간(ms)</th>';
+    for (let c = 0; c < colCount; c++){
+      html += `<th><input id="bio-time-${c}" type="text" value="${bioTimeLabels[c]}" inputmode="decimal" aria-label="시간 라벨 ${c+1}"></th>`;
+    }
+    html += '</tr></thead><tbody>';
+    bioPointLabels.forEach((label, r) => {
+      html += `<tr><td class="row-label-cell"><input id="bio-point-${r}" type="text" value="${label}"></td>`;
+      for (let c = 0; c < colCount; c++){
+        const v = (bioValues[r] && bioValues[r][c] !== undefined) ? bioValues[r][c] : '';
+        html += `<td><input id="bio-val-${r}-${c}" type="text" inputmode="decimal" placeholder="mV" value="${v}"></td>`;
+      }
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('bio-table-wrap').innerHTML = html;
+  }
+
+  document.getElementById('bio-add-time').addEventListener('click', () => {
+    syncBioFromDOM();
+    const lastNum = Number(bioTimeLabels[bioTimeLabels.length - 1]);
+    bioTimeLabels.push(Number.isNaN(lastNum) ? '' : String(lastNum + 1));
+    bioValues = bioValues.map(row => { row.push(''); return row; });
+    renderBioTable();
+  });
+  document.getElementById('bio-remove-time').addEventListener('click', () => {
+    syncBioFromDOM();
+    if (bioTimeLabels.length <= 1) return;
+    bioTimeLabels.pop();
+    bioValues = bioValues.map(row => { row.pop(); return row; });
+    renderBioTable();
+  });
+  document.getElementById('bio-add-point').addEventListener('click', () => {
+    syncBioFromDOM();
+    bioPointLabels.push(`지점 ${bioPointLabels.length + 1}`);
+    bioValues.push(new Array(bioTimeLabels.length).fill(''));
+    renderBioTable();
+  });
+  document.getElementById('bio-remove-point').addEventListener('click', () => {
+    syncBioFromDOM();
+    if (bioPointLabels.length <= 1) return;
+    bioPointLabels.pop();
+    bioValues.pop();
+    renderBioTable();
+  });
+
+  const BIO_COLORS = {
+    '분극': '#5B6B78',
+    '탈분극': '#C23B3B',
+    '재분극': '#2A6FB0',
+    '과분극': '#7B4FA0',
+    '정점': '#C97427',
+    '판정불가': '#B7A6AE'
+  };
+
+  // 하나의 지점(행)에 대해 각 시점의 상태(분극/탈분극/재분극/과분극)를 판별한다.
+  // 핵심 규칙: 안정 막전위보다 낮으면 과분극, 비슷하면 분극, 높으면
+  // "이전 시점보다 오르는 중인지 내리는 중인지"로 탈분극/재분극을 가른다.
+  function classifyRow(values, RP){
+    const tol = 2; // 안정 막전위와의 오차 허용범위(mV)
+    const nums = values.map(v => (v === '' || v === null || v === undefined) ? null : Number(v));
+    const labels = new Array(nums.length).fill(null);
+
+    function prevNonNull(i){ for (let k = i-1; k >= 0; k--) if (nums[k] !== null && !Number.isNaN(nums[k])) return nums[k]; return null; }
+    function nextNonNull(i){ for (let k = i+1; k < nums.length; k++) if (nums[k] !== null && !Number.isNaN(nums[k])) return nums[k]; return null; }
+
+    nums.forEach((v, i) => {
+      if (v === null || Number.isNaN(v)) { labels[i] = null; return; }
+      const diff = v - RP;
+      if (diff < -tol) { labels[i] = '과분극'; return; }
+      if (Math.abs(diff) <= tol) { labels[i] = '분극'; return; }
+      const p = prevNonNull(i), n = nextNonNull(i);
+      if (p !== null) {
+        if (v > p) labels[i] = '탈분극';
+        else if (v < p) labels[i] = '재분극';
+        else labels[i] = '정점';
+      } else if (n !== null) {
+        if (n > v) labels[i] = '탈분극';
+        else if (n < v) labels[i] = '재분극';
+        else labels[i] = '정점';
+      } else {
+        labels[i] = '판정불가';
+      }
+    });
+    return { nums, labels };
+  }
+
+  function drawBioGraph(pointLabel, times, nums, labels, RP, threshold){
+    const padL = 42, padR = 16, padT = 16, padB = 30;
+    const plotW = Math.max(220, (times.length - 1) * 60);
+    const plotH = 140;
+    const width = padL + plotW + padR;
+    const height = padT + plotH + padB;
+
+    const validVals = nums.filter(v => v !== null && !Number.isNaN(v));
+    let vMin = Math.min(RP, ...(validVals.length ? validVals : [RP]));
+    let vMax = Math.max(RP, ...(validVals.length ? validVals : [RP]));
+    if (threshold !== null && !Number.isNaN(threshold)) { vMin = Math.min(vMin, threshold); vMax = Math.max(vMax, threshold); }
+    vMin -= 10; vMax += 10;
+    const scaleY = v => padT + plotH - ((v - vMin) / (vMax - vMin)) * plotH;
+    const scaleX = i => padL + (times.length > 1 ? (i / (times.length - 1)) * plotW : plotW / 2);
+
+    let segs = '';
+    for (let i = 0; i < nums.length - 1; i++){
+      if (nums[i] === null || nums[i+1] === null || Number.isNaN(nums[i]) || Number.isNaN(nums[i+1])) continue;
+      const color = BIO_COLORS[labels[i+1]] || '#5B6B78';
+      segs += `<line x1="${scaleX(i).toFixed(1)}" y1="${scaleY(nums[i]).toFixed(1)}" x2="${scaleX(i+1).toFixed(1)}" y2="${scaleY(nums[i+1]).toFixed(1)}" stroke="${color}" stroke-width="2.5"/>`;
+    }
+    let pts = '';
+    nums.forEach((v, i) => {
+      if (v === null || Number.isNaN(v)) return;
+      const color = BIO_COLORS[labels[i]] || '#5B6B78';
+      pts += `<circle cx="${scaleX(i).toFixed(1)}" cy="${scaleY(v).toFixed(1)}" r="3.5" fill="${color}"/>`;
+      pts += `<text x="${scaleX(i).toFixed(1)}" y="${(scaleY(v)-8).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#1C2B39">${v}</text>`;
+    });
+    let axisLabels = '';
+    times.forEach((t, i) => {
+      axisLabels += `<text x="${scaleX(i).toFixed(1)}" y="${height-10}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#5B6B78">${t}ms</text>`;
+    });
+
+    const rpY = scaleY(RP).toFixed(1);
+    let thLine = '';
+    if (threshold !== null && !Number.isNaN(threshold)){
+      const thY = scaleY(threshold).toFixed(1);
+      thLine = `<line x1="${padL}" y1="${thY}" x2="${padL+plotW}" y2="${thY}" stroke="#C97427" stroke-width="1" stroke-dasharray="4 3"/>
+                 <text x="${padL+plotW}" y="${thY}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#C97427">역치 ${threshold}mV</text>`;
+    }
+
+    return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+      <line x1="${padL}" y1="${rpY}" x2="${padL+plotW}" y2="${rpY}" stroke="#5B6B78" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="${padL+plotW}" y="${(Number(rpY)-4).toFixed(1)}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#5B6B78">안정 ${RP}mV</text>
+      ${thLine}
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+plotH}" stroke="#C9D6D0" stroke-width="1"/>
+      ${segs}${pts}${axisLabels}
+    </svg>`;
+  }
+
+  function runBio(){
+    clearError('bio-error');
+    syncBioFromDOM();
+
+    const rpRaw = document.getElementById('bio-rp').value.trim();
+    const RP = rpRaw === '' ? -70 : Number(rpRaw);
+    if (Number.isNaN(RP)) { showError('bio-error', '안정 시 막전위 값이 올바르지 않습니다.'); return; }
+
+    const thRaw = document.getElementById('bio-threshold').value.trim();
+    const threshold = thRaw === '' ? null : Number(thRaw);
+    if (thRaw !== '' && Number.isNaN(threshold)) { showError('bio-error', '역치 값이 올바르지 않습니다.'); return; }
+
+    // 값이 숫자가 아닌데 비어있지 않은 칸(오타 등)이 있는지 확인
+    for (let r = 0; r < bioValues.length; r++){
+      for (let c = 0; c < bioValues[r].length; c++){
+        const raw = bioValues[r][c];
+        if (raw !== '' && raw !== null && raw !== undefined && Number.isNaN(Number(raw))){
+          showError('bio-error', `${bioPointLabels[r]}의 ${bioTimeLabels[c]}ms 칸에 올바른 숫자를 입력하세요.`);
+          return;
+        }
+      }
+    }
+
+    const resultLines = [];
+    let tableHtml = '<table class="bio-result-table"><thead><tr><th>지점</th>';
+    bioTimeLabels.forEach(t => tableHtml += `<th>${t}ms</th>`);
+    tableHtml += '</tr></thead><tbody>';
+
+    const graphsHtml = [];
+    bioPointLabels.forEach((label, r) => {
+      const { nums, labels } = classifyRow(bioValues[r], RP);
+      tableHtml += `<tr><td><b>${label}</b></td>`;
+      labels.forEach((lab, c) => {
+        if (lab === null) { tableHtml += '<td>-</td>'; return; }
+        const color = BIO_COLORS[lab] || '#5B6B78';
+        tableHtml += `<td><span class="bio-chip" style="background:${color}">${lab}</span></td>`;
+      });
+      tableHtml += '</tr>';
+
+      const validNums = nums.filter(v => v !== null && !Number.isNaN(v));
+      const rowMax = validNums.length ? Math.max(...validNums) : null;
+      let note = '';
+      if (threshold !== null && rowMax !== null && rowMax < threshold){
+        note = `<p class="bio-row-note">⚠ ${label}: 최고 막전위(${rowMax}mV)가 역치(${threshold}mV)에 못 미쳐 활동전위(스파이크)가 발생하지 않았습니다. (역치 미만 자극)</p>`;
+      }
+      resultLines.push(`${label} : ${labels.map((l,i)=> l ? `${bioTimeLabels[i]}ms=${l}` : `${bioTimeLabels[i]}ms=-`).join(', ')}`);
+
+      graphsHtml.push(`<div class="bio-graph-block"><p class="g-label">${label}</p>
+        ${drawBioGraph(label, bioTimeLabels, nums, labels, RP, threshold)}
+        ${note}</div>`);
+    });
+    tableHtml += '</tbody></table>';
+
+    document.getElementById('bio-result').innerHTML =
+      `<p class="headline" style="color:var(--bio);">지점별 막전위 상태 판별 결과</p>${tableHtml}`;
+    document.getElementById('bio-graphs').innerHTML = graphsHtml.join('');
+  }
+  document.getElementById('bio-run').addEventListener('click', runBio);
+
+  renderBioTable();
+
+})();
+</script>
+</body>
+</html>
